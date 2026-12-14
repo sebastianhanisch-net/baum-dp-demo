@@ -71,11 +71,22 @@ Das **Umwurzeln** (rerooting) liefert den besten Wert, wenn Knoten *v* gewählt 
 Die Demo prüft, **wann der zweite Durchlauf einfach ist (Subtraktion, Summe), wann er Ausschluss braucht (Präfix und Suffix) und wo er scheitert (Division durch 0)**, ob die Besuchszahl die
 Wanduhr prognostiziert, wo ein Löser (HiGHS) dennoch schneller ist (Rucksack mit Konfliktbaum) und wo dieselbe Rechnung auf Graphen mit Kreisen (Belief Propagation) keine Garantie mehr hat.
 
-Alle Daten sind erfunden; Bäume sind **beschriftete Bäume mit Wurzel 0** (Zählweise je Baumform unten), keine Aussage über echte Netze und keine Beratung. Weiter unten: die **🔬 Experimente**
+Alle Daten sind erfunden; Bäume sind **beschriftete Bäume mit Wurzel 0** (Zählweise je Baumform unten), keine Aussage über echte Netze und keine Beratung. Eine Kurzfassung ohne Formeln öffnet „💬 In einfachen Worten“. Weiter unten: die **🔬 Experimente**
 (zwei Durchläufe statt n, wann geht Subtraktion, DP gegen Löser, alle Wurzeln, Rucksack, Belief Propagation), **🚧 Wo die Annahmen enden**, **⚠️ Annahmen, Grenzen und bekannte Probleme**
 und **📐 Mathematische Formulierung**.
 """
 )
+
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/baum-dp-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Stellen Sie sich ein Organigramm vor, in dem eine möglichst wertvolle Runde gewählt werden soll, in der niemand direkt Vorgesetzte oder Untergebene einer anderen Person der Runde ist. Ein Durchlauf von unten nach oben löst das für die ganze Firma. Will man für **jede** Person wissen, wie gut die beste Runde ist, wenn sie dabei sein muss, scheint man für jede Person neu rechnen zu müssen. Das **Umwurzeln** spart das: Ein zweiter Durchlauf von oben nach unten reicht, weil jede Person erfährt, was der Rest der Firma beiträgt. Dafür muss man einen Beitrag wieder herausnehmen. Bei Summen geht das durch Abziehen, beim Maximum nur mit Zusatzaufwand (die zwei größten Werte, Präfix und Suffix), und beim Zählen scheitert eine Division durch null.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/baum-dp-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
 
 with st.expander("So funktioniert das Umwurzeln", expanded=True):
     st.markdown(
@@ -98,15 +109,6 @@ with st.expander("So funktioniert das Umwurzeln", expanded=True):
 
 **Baumformen** (immer mit Zählweise genannt): **Pfad**, **Stern** (alle an der Wurzel), **gleichverteilt** (jeder der n^(n−2) beschrifteten Bäume gleich wahrscheinlich, per Prüfer-Folge), **rekursiv** (Knoten *i* hängt an einem
 gleichverteilt gezogenen früheren Knoten), **sternnah** (mit Wahrscheinlichkeit 0,9 an der Wurzel, sonst gleichverteilt unter den früheren) und **breit** (bis zu 8 Kinder je Knoten). „Zufallsbaum“ meint hier keine dieser Formen allein.
-        """
-    )
-
-with st.expander("💬 In einfachen Worten"):
-    st.markdown(
-        """
-Stellen Sie sich ein Organigramm vor, in dem Sie die größtmögliche Gruppe von Personen auswählen sollen, von denen keine direkt der anderen unterstellt ist. Ein Durchlauf von unten nach oben
-löst das. Wollen Sie aber für **jede** Person wissen, wie gut die beste Gruppe ist, **wenn sie dabei sein muss**, müssten Sie scheinbar *n*-mal von vorn rechnen. Das Umwurzeln spart das: Ein zweiter Durchlauf von oben
-nach unten reicht, weil jede Person erfährt, was „der Rest der Firma“ beiträgt. Schwierig wird es, wenn man dafür **einen Beitrag wieder herausnehmen** muss: bei Summen einfach (abziehen), bei Maxima und bei Produkten mit 0 geht es nur mit Zusatzaufwand (die zwei größten Werte, Präfix und Suffix), eine Division durch 0 scheitert.
         """
     )
 
@@ -373,6 +375,30 @@ with st.expander("⚠️ Annahmen, Grenzen und bekannte Probleme"):
     st.markdown(EV.annahmen_markdown())
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/baum-dp-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben ist ein Baum mit ganzzahligen Knotenwerten. Gesucht ist die größte Wertsumme einer Knotenmenge, in der keine zwei Knoten benachbart sind, für den ganzen Baum und für jeden Knoten, der gewählt sein muss.
+
+| Symbol | Bedeutung |
+|---|---|
+| $T=(V,E)$ | Baum mit Knotenmenge $V$ und Kanten $E$, $n$ Knoten, Wurzel $0$ |
+| $p(i)$ | Elternknoten von $i$ (es gilt $p(i) \lt i$) |
+| $w_v$ | Wert des Knotens $v$, ganzzahlig von 1 bis 20 |
+| $S$ | unabhängige Menge: Knotenmenge ohne zwei benachbarte Knoten |
+| $\mathrm{ch}(u)$ | Kinder des Knotens $u$ |
+| $f_0(u)$, $f_1(u)$ | bester Wert im Teilbaum von $u$, wenn $u$ nicht gewählt ($f_0$) bzw. gewählt ($f_1$) ist |
+| $a_s(v)$ | bester Wert aller Knoten außerhalb des Teilbaums von $v$ (Elternknoten $p$ eingeschlossen), wenn $p$ im Zustand $s$ ist (0: nicht gewählt, 1: gewählt) |
+| $R(v)$ | bester Wert einer unabhängigen Menge, die $v$ enthält |
+| $\oplus$, $x_{c_j}$ | Verknüpfung der Aufgabe (Summe, Maximum oder Faltung) und Beitrag des Kindes $c_j$ |
+| $s_v$, $C$, $F_u[c]$ | Rucksack: Größe des Knotens $v$, Kapazität, bester Wert im Teilbaum von $u$ bei höchstens $c$ Gesamtgröße |
+| $J_{ij}$, $h_i$, $x_i$ | Ising-Modell: Kopplung der Kante $(i,j)$, Feld und Zustand ($\pm 1$) des Knotens $i$ |
+| $m_{i \to j}$, $b_i$, $N(i)$ | Nachricht von $i$ an $j$, Randverteilung des Knotens $i$, Nachbarn von $i$ |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/baum-dp-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Gegeben:** ein Baum $T=(V,E)$ mit $n$ Knoten, Wurzel $0$, Elternfeld $p(i) < i$ (Breitenordnung), Knotenwerte $w_v \in \{1,\dots,20\}$.
@@ -398,7 +424,7 @@ Beim Summieren wird der Beitrag von $v$ aus der Summe über die Kinder von $p$ *
 
 $$\bigoplus_{j \ne i} x_{c_j} = \Bigl(\bigoplus_{j<i} x_{c_j}\Bigr) \oplus \Bigl(\bigoplus_{j>i} x_{c_j}\Bigr)$$
 
-**Besuche:** $n$-mal-DP: $n \cdot n = n^2$, Umwurzeln: $n + n = 2n$ (Zähleinheit Knotenbesuche), Verhältnis $n/2$.
+**Besuche:** $n$-mal-DP: $n \cdot n = n^2$, Umwurzeln: $n + n = 2n$ (Zähleinheit Knotenbesuche; ein Besuch ist die Berechnung der Zahlen $f_0, f_1$ eines Knotens), Verhältnis $n/2$.
 
 **Rucksack mit Konfliktbaum:** Größen $s_v$, Kapazität $C$, Felder $F_u[c]$ = bester Wert im Teilbaum bei höchstens $c$ Gesamtgröße. Die Faltung
 
@@ -415,8 +441,6 @@ Nachrichten von $i$ an $j$:
 $$m_{i \to j}(x_j) \propto \sum_{x_i} \exp\bigl(J_{ij} x_i x_j + h_i x_i\bigr) \prod_{k \in N(i)\setminus\{j\}} m_{k \to i}(x_i)$$
 
 und die Randverteilung $b_i(x_i) \propto e^{h_i x_i} \prod_{k \in N(i)} m_{k \to i}(x_i)$. Auf einem Baum ist $b_i$ exakt; sonst gibt es keine Garantie.
-
-**Lesehilfe:** $f_0, f_1$ = bester Wert im Teilbaum ohne bzw. mit dem Knoten; $\oplus$ = die Verknüpfung der Aufgabe (Summe, Maximum, Faltung); „Besuch“ = eine Berechnung der Zahlen $f_0, f_1$ eines Knotens.
 
 **Literatur.** Das Umwurzeln (rerooting) ist ein Standardverfahren der Wettbewerbsprogrammierung; Belief Propagation geht auf Pearl (1982) zurück. Beide Angaben stammen aus dem Gedächtnis des Autors und sind nicht an den Quellen geprüft.
         """
